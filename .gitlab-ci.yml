@@ -1,0 +1,59 @@
+variables:
+  TELEGRAM_TOKEN: "8099078988:AAGwR0hEJF_Xs0fZU9dYQva4b52bQ8oO8FM"
+  TELEGRAM_CHAT_ID: "5956852415"
+
+stages:
+  - build
+  - style
+  - test
+  - deploy
+
+building:
+  stage: build
+  script:
+    - ls
+    - cd src/cat
+    - make
+    - mkdir -p random
+    - cp s21_cat ../random
+    - cd ../grep
+    - make
+    - cp s21_grep ../random
+  after_script:
+    - curl -s -X POST https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage -d chat_id=${TELEGRAM_CHAT_ID} -d text="Сборка завершена успешно (build stage)."
+
+  artifacts:
+    paths:
+      - src/random
+    expire_in: 30 days
+
+style:
+  stage: style
+  script:
+    - cd src/cat
+    - clang-format -i *.c *.h
+    - cd ../grep
+    - clang-format -i *.c *.h
+  after_script:
+    - curl -s -X POST https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage -d chat_id=${TELEGRAM_CHAT_ID} -d text="Стиль завершена успешно (style stage)."
+
+test:
+  stage: test
+  script:
+    - cd src/cat
+    - make test
+    - cd ../grep
+    - make test
+  after_script:
+    - curl -s -X POST https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage -d chat_id=${TELEGRAM_CHAT_ID} -d text="Тест завершена успешно (test stage)."
+
+deploy_job:
+  stage: deploy
+  script:
+    - ls
+    - cd src/
+    - ls
+    - sshpass -p "1" scp -o StrictHostKeyChecking=no -r ./random depl@10.201.178.118:/usr/local/bin/
+  when: manual
+  after_script:
+    - curl -s -X POST https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage -d chat_id=${TELEGRAM_CHAT_ID} -d text="Deploy завершена успешно (deploy stage)."
